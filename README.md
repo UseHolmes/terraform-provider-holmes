@@ -160,8 +160,10 @@ With dev overrides, skip `terraform init` and run `terraform plan` directly.
 ## Releasing
 
 Push a tag `vX.Y.Z` on `main`. The Release workflow runs the tests, builds
-every platform with GoReleaser, signs the checksums with the key in the
-`GPG_PRIVATE_KEY` and `PASSPHRASE` secrets, and publishes a GitHub release.
+every platform with GoReleaser, signs the checksums with the key in the `release`
+environment's `GPG_PRIVATE_KEY` and `PASSPHRASE` secrets, and publishes a
+GitHub release. The job waits until a maintainer other than the one who
+pushed the tag approves it.
 The Terraform Registry picks the release up on its own.
 
 Regenerate the docs in `docs/` with `go generate ./...` after a schema
