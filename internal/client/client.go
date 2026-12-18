@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -38,6 +39,11 @@ func New(baseURL string, clientID string, clientSecret string, userAgent string,
 	parsed, err := url.Parse(baseURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		return nil, fmt.Errorf("base URL %q is not an absolute URL", baseURL)
+	}
+	// The client secret and every access token travel to this URL, so plain
+	// http is refused except to this machine (local development and tests).
+	if parsed.Scheme != "https" && !(parsed.Scheme == "http" && isLoopback(parsed.Hostname())) {
+		return nil, fmt.Errorf("base URL %q must use https", baseURL)
 	}
 	if clientID == "" || clientSecret == "" {
 		return nil, errors.New("client id and client secret are both needed")
@@ -219,4 +225,12 @@ func (s Service[T]) Update(ctx context.Context, id int64, fields Patch) (*T, err
 // Delete removes one item.
 func (s Service[T]) Delete(ctx context.Context, id int64) error {
 	return s.client.do(ctx, http.MethodDelete, fmt.Sprintf("%s/%d", s.itemPath, id), nil, nil)
+}
+
+func isLoopback(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

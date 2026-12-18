@@ -34,6 +34,17 @@ func TestNewRejectsBadSettings(t *testing.T) {
 	}
 }
 
+func TestNewRefusesPlainHTTPExceptToThisMachine(t *testing.T) {
+	if _, err := client.New("http://api.example.com", "id", "secret", "test", http.DefaultClient); err == nil {
+		t.Fatal("expected plain http to another host to be refused")
+	}
+	for _, local := range []string{"http://localhost:8000", "http://127.0.0.1:8000", "http://[::1]:8000"} {
+		if _, err := client.New(local, "id", "secret", "test", http.DefaultClient); err != nil {
+			t.Fatalf("expected %s to be allowed: %v", local, err)
+		}
+	}
+}
+
 func TestSignInAndBearer(t *testing.T) {
 	fake := fakeapi.New(testClientID, testClientSecret)
 	defer fake.Close()
